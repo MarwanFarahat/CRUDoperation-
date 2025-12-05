@@ -1,6 +1,6 @@
 <?php
 include './header.php';
-include './config.php';
+include './config.php'; // $conn هنا PDO
 
 if (!isset($_GET['id'])) {
     header('Location: index.php');
@@ -9,12 +9,17 @@ if (!isset($_GET['id'])) {
 
 $id = (int)$_GET['id'];
 
-$result = mysqli_query($conn, "SELECT * FROM products WHERE id = $id");
-$product = mysqli_fetch_assoc($result);
+try {
+    $stmt = $conn->prepare("SELECT * FROM products WHERE id = :id");
+    $stmt->execute([':id' => $id]);
+    $product = $stmt->fetch(PDO::FETCH_ASSOC);
 
-if (!$product) {
-    header('Location: index.php');
-    exit;
+    if (!$product) {
+        header('Location: index.php');
+        exit;
+    }
+} catch (PDOException $e) {
+    die("Database error: " . $e->getMessage());
 }
 
 $name = $product['name'];
@@ -27,28 +32,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $description = trim($_POST['description'] ?? '');
     $price = $_POST['price'] ?? '';
 
-    if ($name === '') {
-        $errors[] = "Name is required.";
-    }
-
-    if ($price === '' || !is_numeric($price)) {
-        $errors[] = "Price must be a valid number.";
-    }
+    if ($name === '') $errors[] = "Name is required.";
+    if ($price === '' || !is_numeric($price)) $errors[] = "Price must be a valid number.";
 
     if (empty($errors)) {
-        $stmt = mysqli_prepare($conn,
-            "UPDATE products SET name = ?, description = ?, price = ? WHERE id = ?"
-        );
-        mysqli_stmt_bind_param($stmt, "ssdi", $name, $description, $price, $id);
+        try {
+            $stmt = $conn->prepare(
+                "UPDATE products SET name = :name, description = :description, price = :price WHERE id = :id"
+            );
+            $stmt->execute([
+                ':name' => $name,
+                ':description' => $description,
+                ':price' => $price,
+                ':id' => $id
+            ]);
 
-        $ok = mysqli_stmt_execute($stmt);
-        mysqli_stmt_close($stmt);
-
-        if ($ok) {
             header('Location: index.php');
             exit;
-        } else {
-            $errors[] = "Database error: " . mysqli_error($conn);
+        } catch (PDOException $e) {
+            $errors[] = "Database error: " . $e->getMessage();
         }
     }
 }
@@ -73,9 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <div class="mb-3">
         <label class="form-label">Description</label>
-        <textarea class="form-control" name="description" rows="3">
-            <?= htmlspecialchars($description) ?>
-        </textarea>
+        <textarea class="form-control" name="description" rows="3"><?= htmlspecialchars($description) ?></textarea>
     </div>
 
     <div class="mb-3">

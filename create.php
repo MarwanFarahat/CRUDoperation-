@@ -1,6 +1,6 @@
 <?php
 include './header.php';
-include './config.php';
+include './config.php'; // $conn هنا PDO
 
 $name = $description = '';
 $errors = [];
@@ -14,16 +14,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($price === '' || !is_numeric($price)) $errors[] = "Price must be a valid number.";
 
     if (empty($errors)) {
-        $stmt = mysqli_prepare($conn, "INSERT INTO products (name, description, price) VALUES (?, ?, ?)");
-        mysqli_stmt_bind_param($stmt, "ssd", $name, $description, $price);
-        $ok = mysqli_stmt_execute($stmt);
-        mysqli_stmt_close($stmt);
+        try {
+            $stmt = $conn->prepare("INSERT INTO products (name, description, price) VALUES (:name, :description, :price)");
+            $stmt->execute([
+                ':name' => $name,
+                ':description' => $description,
+                ':price' => $price
+            ]);
 
-        if ($ok) {
             header('Location: ./index.php');
             exit();
-        } else {
-            $errors[] = "Database error: " . mysqli_error($conn);
+        } catch (PDOException $e) {
+            $errors[] = "Database error: " . $e->getMessage();
         }
     }
 }
@@ -58,6 +60,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </form>
 
 <?php
-mysqli_close($conn);
+// لا حاجة لـ mysqli_close مع PDO
 include './footer.php';
 ?>

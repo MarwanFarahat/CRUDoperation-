@@ -1,33 +1,24 @@
 <?php
-// products/view.php
-
-//  تضمين الملفات المشتركة
 include './header.php';
 include './config.php';
 
-//  التأكد إن المستخدم جاي ومعاه ID
 if (!isset($_GET['id'])) {
     header('Location: ./index.php');
     exit;
 }
 
-//  قراءة الـ ID وتحويله لرقم
 $id = (int)$_GET['id'];
 
-// 🔍 تنفيذ الاستعلام
-$result = mysqli_query($conn, "SELECT * FROM products WHERE id = $id");
+$stmt = $conn->prepare("SELECT * FROM products WHERE id = :id");
+$stmt->execute([':id' => $id]);
+$product = $stmt->fetch(PDO::FETCH_ASSOC);
 
-//  جلب صف المنتج من قاعدة البيانات
-$product = mysqli_fetch_assoc($result);
-
-// ❌ لو المنتج مش موجود، يرجع للصفحة الرئيسية
 if (!$product) {
     header('Location: ./index.php');
     exit;
 }
 ?>
 
-<!--  عرض تفاصيل المنتج -->
 <h1><?= htmlspecialchars($product['name']) ?></h1>
 
 <div class="card mt-3">
@@ -45,4 +36,9 @@ if (!$product) {
 
     <div class="mt-4">
       <a href="../index.php" class="btn btn-primary">Back</a>
-      <a href="edit.ph
+      <a href="edit.php?id=<?= $product['id'] ?>" class="btn btn-warning">Edit</a>
+    </div>
+  </div>
+</div>
+
+<?php include './footer.php'; ?>
