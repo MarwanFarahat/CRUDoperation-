@@ -1,14 +1,13 @@
 <?php
-$servername = "localhost";
-$username = "root";
-$password = "";
-$dbname = "crud_db";
-
-// إنشاء الاتصال
-$conn = mysqli_connect($servername, $username, $password, $dbname);
-
-// التحقق من الاتصال
-if (!$conn) {
-    die("Connection failed: " . mysqli_connect_error());
+try {
+    $conn = new PDO("mysql:host=localhost;dbname=crud_db;charset=utf8", "root", "");
+    $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+} catch (PDOException $e) {
+    die("فشل الاتصال: " . $e->getMessage());
 }
 ?>
+
+
+
+
+
